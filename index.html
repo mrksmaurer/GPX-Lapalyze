@@ -4,13 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="MTB Zeiten">
-<title>MTB Segmentzeiten</title>
+<meta name="apple-mobile-web-app-title" content="Lapalyzer">
+<title>Lapalyzer</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
-#bar{padding:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:max(8px,env(safe-area-inset-top))}
-button,label.btn{background:#2a7;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-size:15px}
+#title{margin:0;padding:max(10px,env(safe-area-inset-top)) 12px 2px;font-size:24px;letter-spacing:.5px}
+#bar{padding:8px 8px 4px;display:flex;gap:6px}
+#bar>*{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;box-sizing:border-box}
+#opts{padding:4px 12px 8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+#foot{padding:18px 10px max(18px,env(safe-area-inset-bottom));text-align:center;color:#777;font-size:12px}
+.leaflet-control-layers{font-size:15px}
+button,label.btn{background:#2a7;color:#fff;border:0;padding:10px 4px;border-radius:8px;font-size:14px;font-family:inherit;line-height:1.2}
 button.red{background:#c44}
 label.chk{display:flex;align-items:center;gap:6px;font-size:15px}
 label.chk input{width:20px;height:20px}
@@ -32,10 +37,13 @@ input[type=file]{display:none}
 </style>
 </head>
 <body>
+<h1 id="title">Lapalyzer</h1>
 <div id="bar">
 <label class="btn">GPX / FIT laden<input type="file" id="file" accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
 <button id="undo">Punkt zurück</button>
 <button id="clear" class="red">Punkte löschen</button>
+</div>
+<div id="opts">
 <label class="chk"><input type="checkbox" id="showDist">Distanz</label>
 <label class="chk"><input type="checkbox" id="showSpeed">km/h</label>
 <label class="chk"><input type="checkbox" id="showUnc">± Unsicherheit</label>
@@ -44,6 +52,7 @@ input[type=file]{display:none}
 <div id="map"></div>
 <div id="info" style="padding:6px 10px;font-size:13px;color:#999"></div>
 <div id="out">GPX- oder FIT-Datei laden, dann auf die Spur tippen, um Punkte zu setzen.</div>
+<div id="foot">Lapalyzer von Markus Maurer · 2026</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@garmin/fitsdk@21/dist/fit-sdk.min.js"></script>
 <script>
@@ -140,8 +149,14 @@ function fmt(ms){
 function fmtDist(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'}
 function fmtSpeed(m,ms){return ms>0?(m/(ms/1000)*3.6).toFixed(1)+' km/h':'–'}
 
-const map=L.map('map');
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const map=L.map('map',{maxZoom:22});
+const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:22,attribution:'© OpenStreetMap'});
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:22,attribution:'Tiles © Esri'});
+let baseSat=false;
+try{baseSat=localStorage.getItem('lap_base')==='sat'}catch(e){}
+(baseSat?sat:osm).addTo(map);
+L.control.layers({'Karte':osm,'Satellit':sat},null,{position:'topright'}).addTo(map);
+map.on('baselayerchange',e=>{try{localStorage.setItem('lap_base',e.layer===sat?'sat':'osm')}catch(err){}});
 map.setView([50,10],6);
 
 let tracks=[];     // je Spur ein Array aus {lat,lon,t}
