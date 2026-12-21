@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MTB Zeiten">
+<title>MTB Segmentzeiten</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
+#bar{padding:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:max(8px,env(safe-area-inset-top))}
+button,label.btn{background:#2a7;color:#fff;border:0;padding:10px 14px;border-radius:8px;font-size:15px}
+button.red{background:#c44}
+label.chk{display:flex;align-items:center;gap:6px;font-size:15px}
+label.chk input{width:20px;height:20px}
+#map{height:50vh}
+#hint{display:none;background:#fa3;color:#000;padding:8px 10px;font-size:15px}
+#out{padding:10px;font-size:16px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+td,th{padding:6px 8px;border-bottom:1px solid #333;text-align:left;white-space:nowrap}
+th{color:#aaa;font-weight:600}
+.sub{color:#888;font-size:12px;font-weight:normal}
+.best{color:#4f4;font-weight:bold}
+.unc{color:#999;font-size:12px;font-weight:normal}
+.dist{color:#8cf;font-size:13px;font-weight:normal;display:block}
+.avg tr td{border-top:2px solid #444;color:#8cf}
+small{color:#999}
+input[type=file]{display:none}
+.pop button{margin:2px 4px 0 0;padding:8px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="bar">
+<label class="btn">GPX laden<input type="file" id="file" accept=".gpx,application/gpx+xml,text/xml"></label>
+<button id="undo">Punkt zurück</button>
+<button id="clear" class="red">Punkte löschen</button>
+<label class="chk"><input type="checkbox" id="showDist">Distanz</label>
+<label class="chk"><input type="checkbox" id="showSpeed">km/h</label>
+<label class="chk"><input type="checkbox" id="showUnc">± Unsicherheit</label>
+</div>
+<div id="hint"></div>
+<div id="map"></div>
+<div id="out">GPX-Datei laden, dann auf die Spur tippen, um Punkte zu setzen.</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const MAX_DIST=30;              // m: so nah muss die Spur am Punkt vorbeiführen
+const SNAP_DIST=40;             // m: Punkte rasten auf die Spur ein, wenn sie so nah dran sind
+const MERGE_MS=15000;           // Treffer desselben Punkts innerhalb dieser Zeit = eine Durchfahrt
+const MAX_SEG_MS=30*60*1000;    // ein Segment darf nicht länger als 30 min dauern
+
+function project(p,a,b){
+  const r=Math.PI/180,k=Math.cos(p.lat*r);
+  const ax=(a.lon-p.lon)*k,ay=a.lat-p.lat,bx=(b.lon-p.lon)*k,by=b.lat-p.lat;
+  const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy;
+  let f=l2===0?0:-(ax*dx+ay*dy)/l2;
+  f=Math.max(0,Math.min(1,f));
+  const cx=ax+f*dx,cy=ay+f*dy;
+  return {d:Math.sqrt(cx*cx+cy*cy)*111320,f:f,lat:p.lat+cy,lon:p.lon+cx/k};
+}
+
+function hav(a,b){
+  const R=6371000,r=Math.PI/180;
+  const dLat=(b.lat-a.lat)*r,dLon=(b.lon-a.lon)*r;
+  const x=Math.sin(dLat/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(x));
+}
+
+// Durchfahrten: Zeit t (ms), Abstand d (m), Spurlänge s (m) und Unsicherheit u (ms)
+function findPasses(track,cum,m,maxDist,mergeMs){
+  const hits=[];
+  let cur=null;
+  for(let i=0;i<track.length-1;i++){
+    const pr=project(m,track[i],track[i+1]);
+    if(pr.d>maxDist){cur=null;continue}
+    const dt=track[i+1].t-track[i].t;
+    const t=track[i].t+pr.f*dt;
+    const s=cum[i]+pr.f*(cum[i+1]-cum[i]);
+    // Unsicherheit: Abstand zur Spur geteilt durch die Geschwindigkeit,
+    // dazu die Interpolation zwischen zwei GPS-Punkten (1/4 der Taktzeit)
+    const segLen=cum[i+1]-cum[i];
+    const v=dt>0?segLen/(dt/1000):0;
+    const posErr=v>0.5?pr.d/v*1000:0;
+    const u=Math.min(posErr,dt)+dt*0.25;
+    if(cur){
+      if(pr.d<cur.d){cur.d=pr.d;cur.t=t;cur.s=s;cur.u=u}
+    }else{
+      cur={d:pr.d,t:t,s:s,u:u};hits.push(cur);
+    }
+  }
+  const out=[];
+  hits.forEach(h=>{
+    const p=out[out.length-1];
+    if(p&&h.t-p.t<mergeMs){if(h.d<p.d){p.d=h.d;p.t=h.t;p.s=h.s;p.u=h.u}}
+    else out.push({d:h.d,t:h.t,s:h.s,u:h.u});
+  });
+  return out;
+}
+
+// Jede Durchfahrt von Punkt 1 startet einen Run. Folgende Punkte zählen nur,
+// wenn sie danach und vor der nächsten Durchfahrt von Punkt 1 liegen.
+function findRuns(track,cum,marks){
+  const pass=marks.map(m=>findPasses(track,cum,m,MAX_DIST,MERGE_MS));
+  const starts=pass[0];
+  const runs=[];
+  starts.forEach((s,si)=>{
+    const limit=si+1<starts.length?starts[si+1].t:Infinity;
+    const hits=[s];
+    let last=s.t;
+    for(let k=1;k<marks.length;k++){
+      const nxt=pass[k].find(h=>h.t>last&&h.t<limit&&h.t-last<=MAX_SEG_MS);
+      if(nxt){hits.push(nxt);last=nxt.t}else hits.push(null);
+    }
+    if(hits.filter(x=>x!=null).length>=2)runs.push(hits);
+  });
+  return runs;
+}
+
+function snapTo(tracks,ll){
+  const p={lat:ll.lat,lon:ll.lng};
+  let best=null;
+  tracks.forEach(tr=>{
+    for(let i=0;i<tr.length-1;i++){
+      const pr=project(p,tr[i],tr[i+1]);
+      if(!best||pr.d<best.d)best=pr;
+    }
+  });
+  return best&&best.d<=SNAP_DIST?{lat:best.lat,lon:best.lon}:{lat:ll.lat,lon:ll.lng};
+}
+
+function fmt(ms){
+  const tenths=Math.round(ms/100);
+  const m=Math.floor(tenths/600);
+  const s=(tenths-m*600)/10;
+  return m>0?m+':'+s.toFixed(1).padStart(4,'0'):s.toFixed(1)+' s';
+}
+function fmtDist(m){return m>=1000?(m/1000).toFixed(2)+' km':Math.round(m)+' m'}
+function fmtSpeed(m,ms){return ms>0?(m/(ms/1000)*3.6).toFixed(1)+' km/h':'–'}
+
+const map=L.map('map');
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+map.setView([50,10],6);
+
+let tracks=[];     // je Spur ein Array aus {lat,lon,t}
+let cums=[];       // je Spur die kumulierte Strecke in m
+let layers=[];
+let marks=[];      // jeder Eintrag: {lat,lon,marker}
+let lastTap=0;
+let moving=null;   // Marker, der gerade verschoben wird
+
+const showDist=document.getElementById('showDist');
+const showUnc=document.getElementById('showUnc');
+const showSpeed=document.getElementById('showSpeed');
+showSpeed.checked=localStorage.getItem('mtb_speed')!=='0';
+showSpeed.onchange=()=>{localStorage.setItem('mtb_speed',showSpeed.checked?'1':'0');calc()};
+showDist.checked=localStorage.getItem('mtb_dist')==='1';
+showUnc.checked=localStorage.getItem('mtb_unc')==='1';
+showDist.onchange=()=>{localStorage.setItem('mtb_dist',showDist.checked?'1':'0');calc()};
+showUnc.onchange=()=>{localStorage.setItem('mtb_unc',showUnc.checked?'1':'0');calc()};
+
+function parseGPX(text){
+  const xml=new DOMParser().parseFromString(text,'text/xml');
+  const result=[];
+  [...xml.getElementsByTagName('trkseg')].forEach(seg=>{
+    const pts=[...seg.getElementsByTagName('trkpt')].map(p=>{
+      const tEl=p.getElementsByTagName('time')[0];
+      return {lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),t:tEl?new Date(tEl.textContent).getTime():null};
+    }).filter(p=>p.t!==null);
+    if(pts.length>1)result.push(pts);
+  });
+  return result;
+}
+
+function buildCums(){
+  cums=tracks.map(tr=>{
+    const c=[0];
+    for(let i=1;i<tr.length;i++)c.push(c[i-1]+hav(tr[i-1],tr[i]));
+    return c;
+  });
+}
+
+function draw(){
+  layers.forEach(l=>map.removeLayer(l));layers=[];
+  const all=[];
+  tracks.forEach(tr=>{
+    const line=L.polyline(tr.map(p=>[p.lat,p.lon]),{color:'#f33',weight:4,interactive:false}).addTo(map);
+    layers.push(line);
+    all.push(...tr.map(p=>[p.lat,p.lon]));
+  });
+  if(all.length)map.fitBounds(all);
+}
+
+function showHint(txt){
+  const h=document.getElementById('hint');
+  h.style.display=txt?'block':'none';
+  h.textContent=txt||'';
+}
+
+function makeMarker(s){
+  const marker=L.marker([s.lat,s.lon]).addTo(map);
+  const entry={lat:s.lat,lon:s.lon,marker:marker};
+  marker.on('click',ev=>{
+    L.DomEvent.stopPropagation(ev);
+    if(moving){
+      if(moving===entry){moving=null;showHint('')}
+      return;
+    }
+    openPopup(entry);
+  });
+  return entry;
+}
+
+function openPopup(entry){
+  const idx=marks.indexOf(entry);
+  const box=document.createElement('div');
+  box.className='pop';
+  box.innerHTML='<b>Punkt '+(idx+1)+'</b><br>';
+  const bMove=document.createElement('button');
+  bMove.textContent='Verschieben';
+  bMove.style.background='#2a7';bMove.style.color='#fff';bMove.style.border='0';bMove.style.borderRadius='8px';
+  const bDel=document.createElement('button');
+  bDel.textContent='Löschen';
+  bDel.style.background='#c44';bDel.style.color='#fff';bDel.style.border='0';bDel.style.borderRadius='8px';
+  box.appendChild(bMove);box.appendChild(bDel);
+  bMove.onclick=()=>{
+    map.closePopup();
+    moving=entry;
+    showHint('Tippe die neue Stelle für Punkt '+(idx+1)+' auf der Spur. Zum Abbrechen auf den Punkt tippen.');
+  };
+  bDel.onclick=()=>{
+    map.closePopup();
+    map.removeLayer(entry.marker);
+    marks.splice(marks.indexOf(entry),1);
+    refresh();
+  };
+  L.popup({closeButton:true}).setLatLng(entry.marker.getLatLng()).setContent(box).openOn(map);
+}
+
+function onMapTap(ll){
+  if(!tracks.length)return;
+  const now=Date.now();
+  if(now-lastTap<300)return;
+  lastTap=now;
+  const s=snapTo(tracks,ll);
+  if(moving){
+    moving.lat=s.lat;moving.lon=s.lon;
+    moving.marker.setLatLng([s.lat,s.lon]);
+    moving=null;showHint('');
+    refresh();
+    return;
+  }
+  marks.push(makeMarker(s));
+  refresh();
+}
+map.on('click',e=>onMapTap(e.latlng));
+
+function refresh(){
+  marks.forEach((m,i)=>{
+    m.marker.unbindTooltip();
+    m.marker.bindTooltip(String(i+1),{permanent:true,direction:'top'});
+  });
+  calc();
+}
+
+function removeAllMarks(){
+  marks.forEach(m=>map.removeLayer(m.marker));
+  marks=[];moving=null;showHint('');map.closePopup();
+}
+
+function calc(){
+  const out=document.getElementById('out');
+  if(!tracks.length){out.textContent='GPX-Datei laden.';return}
+  if(marks.length<2){out.textContent='Setze mindestens zwei Punkte auf der Spur.';return}
+  const runs=[];
+  tracks.forEach((tr,ti)=>findRuns(tr,cums[ti],marks).forEach(r=>runs.push(r)));
+  runs.sort((a,b)=>a[0].t-b[0].t);
+  if(!runs.length){out.textContent='Keine Durchfahrt gefunden. Setze die Punkte in Fahrtrichtung direkt auf die Spur.';return}
+  const nseg=marks.length-1;
+  const ncol=nseg+(nseg>1?1:0);
+  function cell(a,b){
+    if(!a||!b)return null;
+    return {d:b.t-a.t,u:Math.sqrt(a.u*a.u+b.u*b.u),s:b.s-a.s};
+  }
+  const cells=runs.map(h=>{
+    const row=[];
+    for(let s=0;s<nseg;s++)row.push(cell(h[s],h[s+1]));
+    if(nseg>1)row.push(cell(h[0],h[nseg]));
+    return row;
+  });
+  const best=[];
+  const avgS=[];   // mittlere Distanz je Spalte über alle Runs
+  for(let c=0;c<ncol;c++){
+    let b=Infinity,sum=0,n=0;
+    cells.forEach(r=>{if(r[c]){b=Math.min(b,r[c].d);sum+=r[c].s;n++}});
+    best.push(b);
+    avgS.push(n?sum/n:null);
+  }
+  let html='<div class="wrap"><table><tr><th>Run</th>';
+  for(let s=0;s<nseg;s++)html+='<th>'+(s+1)+' → '+(s+2)+'</th>';
+  if(nseg>1)html+='<th>Gesamt</th>';
+  html+='</tr>';
+  runs.forEach((h,ri)=>{
+    const clock=new Date(h[0].t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    html+='<tr><td><b>'+(ri+1)+'</b> <span class="sub">'+clock+'</span></td>';
+    for(let c=0;c<ncol;c++){
+      const x=cells[ri][c];
+      if(!x){html+='<td>–</td>';continue}
+      let t=fmt(x.d);
+      if(showUnc.checked)t+=' <span class="unc">±'+(Math.max(x.u,50)/1000).toFixed(1)+'</span>';
+      if(showSpeed.checked&&avgS[c]!=null)t+='<span class="dist">'+fmtSpeed(avgS[c],x.d)+'</span>';
+      html+='<td class="'+(x.d===best[c]&&runs.length>1?'best':'')+'">'+t+'</td>';
+    }
+    html+='</tr>';
+  });
+  if(showDist.checked){
+    html+='<tr><td><b>Ø Distanz</b></td>';
+    for(let c=0;c<ncol;c++)html+='<td class="dist" style="display:table-cell;border-top:2px solid #444">'+(avgS[c]!=null?fmtDist(avgS[c]):'–')+'</td>';
+    html+='</tr>';
+  }
+  html+='</table></div>';
+  html+='<small>'+runs.length+' Durchfahrten erkannt.'+(runs.length>1?' Grün = schnellste Zeit.':'');
+  if(showUnc.checked)html+=' ± = geschätzte Unsicherheit aus der Interpolation zwischen GPS-Punkten (in Sekunden), nicht die Genauigkeit des GPS selbst.';
+  if(showDist.checked)html+=' Ø Distanz = gefahrene Strecke laut GPX-Spur, gemittelt über alle Runs.';
+  if(showSpeed.checked)html+=' km/h = mittlere Distanz geteilt durch die Zeit des Runs.';
+  html+='</small>';
+  out.innerHTML=html;
+}
+
+document.getElementById('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const text=await f.text();
+  tracks=parseGPX(text);
+  buildCums();
+  removeAllMarks();draw();calc();
+  if(!tracks.length)document.getElementById('out').textContent='Keine Spur mit Zeitstempeln gefunden.';
+  e.target.value='';
+});
+document.getElementById('undo').onclick=()=>{
+  const m=marks.pop();
+  if(m)map.removeLayer(m.marker);
+  moving=null;showHint('');
+  refresh();
+};
+document.getElementById('clear').onclick=()=>{
+  removeAllMarks();
+  calc();
+};
+</script>
+</body>
+</html>
