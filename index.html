@@ -400,7 +400,7 @@ function onMapTap(ll){
     return;
   }
   marks.push(makeMarker(s));
-  refresh();
+  resort();
 }
 map.on('click',e=>onMapTap(e.latlng));
 
@@ -426,6 +426,16 @@ function sortMarks(){
   }
   const idx=marks.map((m,i)=>i).sort((a,b)=>wins[b]-wins[a]||a-b);
   marks=idx.map(i=>marks[i]);
+}
+
+// Sortiert nach Fahrtrichtung, aktualisiert Pins und Tabelle und meldet das Ergebnis
+function resort(){
+  const before=marks.slice();
+  let msg='';
+  try{msg=sortMarks()||''}catch(err){msg='Sortieren fehlgeschlagen: '+err.message}
+  refresh();
+  if(marks.some((m,i)=>m!==before[i]))msg='Reihenfolge der Punkte an die Fahrtrichtung angepasst.';
+  if(msg){showHint(msg);setTimeout(()=>{if(!moving)showHint('')},3500)}
 }
 
 function refresh(){
@@ -528,6 +538,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['12','Neue Punkte werden sofort in Fahrtrichtung einsortiert.'],
  ['11','Mehrere Spuren laden (bis 5): Farbe, Name, ein-/ausschaltbar.'],
  ['10','Sortieren beim Verschieben abgesichert und meldet Ergebnis oder Fehler.'],
  ['9','Neue Punkt-Marker: Pin mit Nummer im Kopf, Spitze genau auf der Stelle.'],
