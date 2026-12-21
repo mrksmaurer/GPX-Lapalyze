@@ -24,6 +24,12 @@ body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
 .card button.close{width:100%;margin-top:8px;padding:10px}
 #ver{color:#999}
 .pin{background:none;border:0}
+#tl{padding:4px 10px 0;display:flex;flex-wrap:wrap;gap:6px}
+.trow{display:flex;align-items:center;gap:6px;background:#2a2a2a;border-radius:16px;padding:4px 8px 4px 10px;font-size:14px}
+.trow input{width:18px;height:18px;margin:0}
+.dot{width:12px;height:12px;border-radius:6px;flex:none}
+.tname{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.tx{background:none!important;color:#999;padding:0 4px;font-size:18px;line-height:1}
 #bar{padding:8px 8px 4px;display:flex;gap:6px}
 #bar>*{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;box-sizing:border-box}
 #opts{padding:4px 12px 8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
@@ -53,7 +59,7 @@ input[type=file]{display:none}
 <body>
 <div id="head">
 <h1 id="title">Lapalyzer</h1>
-<label class="ic ld" title="GPX / FIT laden" aria-label="GPX / FIT laden"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H15v-8h5V8l-6-6zm-1 7V3.5L18.5 9H13zm4 12.66V16h5.66v2h-2.24l2.95 2.95-1.41 1.41L19 19.41v2.24h-2z"/></svg><input type="file" id="file" accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
+<label class="ic ld" title="GPX / FIT laden" aria-label="GPX / FIT laden"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H15v-8h5V8l-6-6zm-1 7V3.5L18.5 9H13zm4 12.66V16h5.66v2h-2.24l2.95 2.95-1.41 1.41L19 19.41v2.24h-2z"/></svg><input type="file" id="file" multiple accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
 <button class="ic red" id="clear" title="Punkte löschen" aria-label="Punkte löschen"><svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg></button>
 <button class="ic" id="cfg" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
 <button class="ic" id="helpBtn" title="Hilfe" aria-label="Hilfe"><svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg></button>
@@ -67,7 +73,8 @@ input[type=file]{display:none}
 </div>
 <div id="hint"></div>
 <div id="map"></div>
-<div id="info" style="padding:6px 10px;font-size:13px;color:#999"></div>
+<div id="tl"></div>
+<div id="info" style="padding:6px 10px;font-size:13px;color:#999;white-space:pre-line"></div>
 <div id="out">GPX- oder FIT-Datei laden, dann auf die Spur tippen, um Punkte zu setzen.</div>
 <div id="foot">Lapalyzer von Markus Maurer · 2026 · <a href="#" id="ver"></a></div>
 <div class="ov" id="ovDel"><div class="card"><h2>Punkte löschen</h2>
@@ -81,6 +88,7 @@ input[type=file]{display:none}
 <li>Jede Durchfahrt von Punkt 1 ist ein Run. Die Tabelle zeigt die Zeit je Segment, grün = schnellste.</li>
 <li>Kopfzeile: Datei laden, Punkte löschen (letzten oder alle), Einstellungen für ± Unsicherheit, Distanz und km/h, Hilfe.</li>
 <li>Karte oben rechts: Karte oder Satellit.</li>
+<li>Mehrere Spuren (bis 5): unter der Karte Haken zum Ein-/Ausschalten, Namen antippen zum Umbenennen, × entfernt die Spur.</li>
 <li>Icons: Material Design (Apache 2.0).</li>
 </ul>
 <button class="close">Schließen</button></div></div>
@@ -196,6 +204,8 @@ map.setView([50,10],6);
 let tracks=[];     // je Spur ein Array aus {lat,lon,t}
 let cums=[];       // je Spur die kumulierte Strecke in m
 let layers=[];
+let tl=[];         // geladene Spuren: {name,color,on,segs,cums}
+let tidx=[];       // zu tracks/cums gehörige Spur
 let marks=[];      // jeder Eintrag: {lat,lon,marker}
 let lastTap=0;
 let moving=null;   // Marker, der gerade verschoben wird
@@ -252,23 +262,70 @@ function sampleRate(trs){
   return {hz:1000/med,ms:med,n:trs.reduce((a,t)=>a+t.length,0)};
 }
 
-function buildCums(){
-  cums=tracks.map(tr=>{
+function cumsOf(segs){
+  return segs.map(tr=>{
     const c=[0];
     for(let i=1;i<tr.length;i++)c.push(c[i-1]+hav(tr[i-1],tr[i]));
     return c;
   });
 }
 
-function draw(){
+function draw(fit){
   layers.forEach(l=>map.removeLayer(l));layers=[];
   const all=[];
-  tracks.forEach(tr=>{
-    const line=L.polyline(tr.map(p=>[p.lat,p.lon]),{color:'#f33',weight:4,interactive:false}).addTo(map);
+  tl.forEach(t=>t.on&&t.segs.forEach(tr=>{
+    const line=L.polyline(tr.map(p=>[p.lat,p.lon]),{color:t.color,weight:4,interactive:false}).addTo(map);
     layers.push(line);
     all.push(...tr.map(p=>[p.lat,p.lon]));
+  }));
+  if(fit&&all.length)map.fitBounds(all);
+}
+
+const COLORS=['#ff3b30','#0a84ff','#30d158','#ff9f0a','#bf5af2'];
+function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+// Aktive Spuren in die flachen Listen tracks/cums übernehmen
+function rebuild(){
+  tracks=[];cums=[];tidx=[];
+  tl.forEach(t=>{
+    if(!t.on)return;
+    t.segs.forEach((s,i)=>{tracks.push(s);cums.push(t.cums[i]);tidx.push(t)});
   });
-  if(all.length)map.fitBounds(all);
+}
+
+function addTrack(fname,segs){
+  if(!segs.length)throw new Error('keine Spur mit Zeitstempeln');
+  if(tl.length>=5)throw new Error('maximal 5 Spuren');
+  const color=COLORS.find(c=>!tl.some(t=>t.color===c))||COLORS[0];
+  tl.push({name:fname.replace(/\.[^.]*$/,''),color:color,on:true,segs:segs,cums:cumsOf(segs)});
+}
+
+function renderTL(){
+  const box=document.getElementById('tl');
+  box.innerHTML='';
+  tl.forEach((t,i)=>{
+    const row=document.createElement('div');row.className='trow';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=t.on;
+    cb.onchange=()=>{t.on=cb.checked;trackChanged(false)};
+    const dot=document.createElement('span');dot.className='dot';dot.style.background=t.color;
+    const nm=document.createElement('span');nm.className='tname';nm.textContent=t.name;
+    nm.onclick=()=>{const v=prompt('Name der Spur',t.name);if(v&&v.trim()){t.name=v.trim().slice(0,30);renderTL();calc()}};
+    const x=document.createElement('button');x.className='tx';x.textContent='×';x.title='Spur entfernen';
+    x.onclick=()=>{tl.splice(i,1);trackChanged(false)};
+    row.append(cb,dot,nm,x);
+    box.appendChild(row);
+  });
+}
+
+function updateInfo(){
+  document.getElementById('info').textContent=tl.map(t=>{
+    const sr=sampleRate(t.segs);
+    return t.name+': '+(sr?sr.n+' Punkte, '+(sr.hz>=1.5?sr.hz.toFixed(1)+' Hz':'alle '+(sr.ms/1000).toFixed(1)+' s'):'');
+  }).join('\n');
+}
+
+function trackChanged(fit){
+  rebuild();renderTL();draw(fit);calc();updateInfo();
 }
 
 function showHint(txt){
@@ -385,13 +442,16 @@ function removeAllMarks(){
 
 function calc(){
   const out=document.getElementById('out');
-  if(!tracks.length){out.textContent='GPX-Datei laden.';return}
+  if(!tracks.length){out.textContent=tl.length?'Keine Spur aktiv.':'GPX-Datei laden.';return}
   if(marks.length<2){out.textContent='Setze mindestens zwei Punkte auf der Spur.';return}
   const runs=[];
-  tracks.forEach((tr,ti)=>findRuns(tr,cums[ti],marks).forEach(r=>runs.push(r)));
-  runs.sort((a,b)=>a[0].t-b[0].t);
+  tracks.forEach((tr,ti)=>findRuns(tr,cums[ti],marks).forEach(r=>{r.who=tidx[ti];runs.push(r)}));
+  runs.sort((a,b)=>tl.indexOf(a.who)-tl.indexOf(b.who)||a[0].t-b[0].t);
   if(!runs.length){out.textContent='Keine Durchfahrt gefunden. Setze die Punkte in Fahrtrichtung direkt auf die Spur.';return}
   const nseg=marks.length-1;
+  const multi=tl.filter(t=>t.on).length>1;
+  const cnt=new Map();
+  const nums=runs.map(h=>{const k=(cnt.get(h.who)||0)+1;cnt.set(h.who,k);return k});
   const ncol=nseg+(nseg>1?1:0);
   function cell(a,b){
     if(!a||!b)return null;
@@ -417,7 +477,7 @@ function calc(){
   html+='</tr>';
   runs.forEach((h,ri)=>{
     const clock=new Date(h[0].t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
-    html+='<tr><td><b>'+(ri+1)+'</b> <span class="sub">'+clock+'</span></td>';
+    html+='<tr><td>'+(multi?'<span style="color:'+h.who.color+'">●</span> ':'')+'<b>'+nums[ri]+'</b> <span class="sub">'+(multi?esc(h.who.name)+' · ':'')+clock+'</span></td>';
     for(let c=0;c<ncol;c++){
       const x=cells[ri][c];
       if(!x){html+='<td>–</td>';continue}
@@ -443,29 +503,32 @@ function calc(){
 }
 
 document.getElementById('file').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;
+  const files=[...e.target.files];if(!files.length)return;
   const info=document.getElementById('info');
   info.textContent='';
+  const errs=[];
+  for(const f of files){
   try{
     if(/\.fit$/i.test(f.name)){
       if(typeof Garmin==='undefined')throw new Error('FIT-Bibliothek nicht geladen (Internet?)');
-      tracks=parseFIT(await f.arrayBuffer());
+      addTrack(f.name,parseFIT(await f.arrayBuffer()));
     }else{
-      tracks=parseGPX(await f.text());
+      addTrack(f.name,parseGPX(await f.text()));
     }
   }catch(err){
-    tracks=[];
-    document.getElementById('out').textContent='Fehler beim Lesen: '+err.message;
+    errs.push(f.name+': '+err.message);
   }
-  buildCums();
-  removeAllMarks();draw();calc();
-  const sr=sampleRate(tracks);
+  }
+  trackChanged(true);
+  if(errs.length)document.getElementById('out').textContent='Fehler beim Lesen: '+errs.join('; ');
+  const sr=null;
   if(sr)info.textContent=sr.n+' Punkte, Aufzeichnungsrate typisch '+(sr.hz>=1.5?sr.hz.toFixed(1)+' Hz':'alle '+(sr.ms/1000).toFixed(1)+' s')+' ('+(/\.fit$/i.test(f.name)?'FIT':'GPX')+').';
   if(!tracks.length&&!document.getElementById('out').textContent.startsWith('Fehler'))document.getElementById('out').textContent='Keine Spur mit Zeitstempeln gefunden.';
   e.target.value='';
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['11','Mehrere Spuren laden (bis 5): Farbe, Name, ein-/ausschaltbar.'],
  ['10','Sortieren beim Verschieben abgesichert und meldet Ergebnis oder Fehler.'],
  ['9','Neue Punkt-Marker: Pin mit Nummer im Kopf, Spitze genau auf der Stelle.'],
  ['8','Punkte werden beim Verschieben automatisch in Fahrtrichtung sortiert.'],
