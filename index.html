@@ -9,7 +9,17 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
-#title{margin:0;padding:max(10px,env(safe-area-inset-top)) 12px 2px;font-size:24px;letter-spacing:.5px}
+#head{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 2px}
+#title{margin:0;flex:1;font-size:24px;letter-spacing:.5px}
+button.ic{flex:none;width:40px;height:40px;padding:0;border-radius:20px;background:#2a2a2a;font-size:20px}
+.ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;padding:16px}
+.card{background:#1c1c1c;border-radius:12px;padding:16px;max-width:420px;width:100%;max-height:80vh;overflow-y:auto;font-size:15px;line-height:1.4;box-sizing:border-box}
+.card h2{margin:0 0 10px;font-size:18px}
+.card ul{margin:0 0 12px;padding-left:20px}
+.card li{margin-bottom:6px}
+.card label.chk{margin:10px 0}
+.card button.close{width:100%;margin-top:8px;padding:10px}
+#ver{color:#999}
 #bar{padding:8px 8px 4px;display:flex;gap:6px}
 #bar>*{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;box-sizing:border-box}
 #opts{padding:4px 12px 8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
@@ -37,22 +47,39 @@ input[type=file]{display:none}
 </style>
 </head>
 <body>
+<div id="head">
 <h1 id="title">Lapalyzer</h1>
+<button class="ic" id="cfg" aria-label="Einstellungen">⚙︎</button>
+<button class="ic" id="helpBtn" aria-label="Hilfe">?</button>
+</div>
 <div id="bar">
 <label class="btn">GPX / FIT laden<input type="file" id="file" accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
-<button id="undo">Punkt zurück</button>
 <button id="clear" class="red">Punkte löschen</button>
 </div>
-<div id="opts">
+<div class="ov" id="ovSet"><div class="card"><h2>Einstellungen</h2>
 <label class="chk"><input type="checkbox" id="showDist">Distanz</label>
 <label class="chk"><input type="checkbox" id="showSpeed">km/h</label>
 <label class="chk"><input type="checkbox" id="showUnc">± Unsicherheit</label>
+<button class="close">Schließen</button>
+</div>
 </div>
 <div id="hint"></div>
 <div id="map"></div>
 <div id="info" style="padding:6px 10px;font-size:13px;color:#999"></div>
 <div id="out">GPX- oder FIT-Datei laden, dann auf die Spur tippen, um Punkte zu setzen.</div>
-<div id="foot">Lapalyzer von Markus Maurer · 2026</div>
+<div id="foot">Lapalyzer von Markus Maurer · 2026 · <a href="#" id="ver"></a></div>
+<div class="ov" id="ovHelp"><div class="card"><h2>Hilfe</h2>
+<ul>
+<li>GPX- oder FIT-Datei laden, dann auf die Spur tippen: Punkt 1 (Start), 2, 3 … in Fahrtrichtung.</li>
+<li>Punkt antippen: verschieben (danach neue Stelle tippen) oder löschen.</li>
+<li>Jede Durchfahrt von Punkt 1 ist ein Run. Die Tabelle zeigt die Zeit je Segment, grün = schnellste.</li>
+<li>⚙︎ blendet ± Unsicherheit, Distanz und km/h ein oder aus.</li>
+<li>Karte oben rechts: Karte oder Satellit.</li>
+</ul>
+<button class="close">Schließen</button></div></div>
+<div class="ov" id="ovNotes"><div class="card"><h2>Release Notes</h2>
+<ul id="notesList"></ul>
+<button class="close">Schließen</button></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@garmin/fitsdk@21/dist/fit-sdk.min.js"></script>
 <script>
@@ -395,12 +422,22 @@ document.getElementById('file').addEventListener('change',async e=>{
   if(!tracks.length&&!document.getElementById('out').textContent.startsWith('Fehler'))document.getElementById('out').textContent='Keine Spur mit Zeitstempeln gefunden.';
   e.target.value='';
 });
-document.getElementById('undo').onclick=()=>{
-  const m=marks.pop();
-  if(m)map.removeLayer(m.marker);
-  moving=null;showHint('');
-  refresh();
-};
+// Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
+const NOTES=[
+ ['6','Einstellungen (⚙︎), Hilfe (?) und Release Notes; „Punkt zurück“ entfernt.'],
+ ['5','Titel Lapalyzer, kompakter Kopfbereich, tieferer Zoom, Satellitenansicht.'],
+ ['4','FIT-Import, Aufzeichnungsrate, km/h, Ø Distanz, Startzeit mit Sekunden.'],
+ ['3','Punkte verschieben und löschen; Distanz und Unsicherheit.'],
+ ['2','Runs werden automatisch erkannt; Punkte rasten auf der Spur ein.'],
+ ['1','GPX laden, Zeiten zwischen Punkten.']
+];
+document.getElementById('ver').textContent='v'+NOTES[0][0];
+document.getElementById('notesList').innerHTML=NOTES.map(n=>'<li><b>v'+n[0]+'</b> '+n[1]+'</li>').join('');
+function openOv(id){document.getElementById(id).style.display='flex'}
+document.getElementById('cfg').onclick=()=>openOv('ovSet');
+document.getElementById('helpBtn').onclick=()=>openOv('ovHelp');
+document.getElementById('ver').onclick=e=>{e.preventDefault();openOv('ovNotes')};
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.classList.contains('close'))o.style.display='none'}));
 document.getElementById('clear').onclick=()=>{
   removeAllMarks();
   calc();
