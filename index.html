@@ -128,16 +128,16 @@ function findPasses(track,cum,m,maxDist,mergeMs){
     const posErr=v>0.5?pr.d/v*1000:0;
     const u=Math.min(posErr,dt)+dt*0.25;
     if(cur){
-      if(pr.d<cur.d){cur.d=pr.d;cur.t=t;cur.s=s;cur.u=u}
+      if(pr.d<cur.d){cur.d=pr.d;cur.t=t;cur.s=s;cur.u=u;cur.v=v}
     }else{
-      cur={d:pr.d,t:t,s:s,u:u};hits.push(cur);
+      cur={d:pr.d,t:t,s:s,u:u,v:v};hits.push(cur);
     }
   }
   const out=[];
   hits.forEach(h=>{
     const p=out[out.length-1];
-    if(p&&h.t-p.t<mergeMs){if(h.d<p.d){p.d=h.d;p.t=h.t;p.s=h.s;p.u=h.u}}
-    else out.push({d:h.d,t:h.t,s:h.s,u:h.u});
+    if(p&&h.t-p.t<mergeMs){if(h.d<p.d){p.d=h.d;p.t=h.t;p.s=h.s;p.u=h.u;p.v=h.v}}
+    else out.push({d:h.d,t:h.t,s:h.s,u:h.u,v:h.v});
   });
   return out;
 }
@@ -326,13 +326,38 @@ function onMapTap(ll){
     moving.lat=s.lat;moving.lon=s.lon;
     moving.marker.setLatLng([s.lat,s.lon]);
     moving=null;showHint('');
+    const before=marks.slice();
+    sortMarks();
     refresh();
+    if(marks.some((m,i)=>m!==before[i])){showHint('Reihenfolge der Punkte an die Fahrtrichtung angepasst.');setTimeout(()=>{if(!moving)showHint('')},3000)}
     return;
   }
   marks.push(makeMarker(s));
   refresh();
 }
 map.on('click',e=>onMapTap(e.latlng));
+
+// Sortiert die Punkte in Fahrtrichtung. Je Punktpaar zählt, welcher Punkt bei den
+// (schnellen) Durchfahrten zuerst kommt; langsame Rückwege fallen kaum ins Gewicht.
+function sortMarks(){
+  const n=marks.length;
+  if(n<2||!tracks.length)return;
+  const P=marks.map(m=>tracks.map((tr,ti)=>findPasses(tr,cums[ti],m,MAX_DIST,MERGE_MS)));
+  const wins=marks.map(()=>0);
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+    let sc=0;
+    tracks.forEach((tr,ti)=>{
+      P[i][ti].forEach(x=>{
+        let b=null;
+        P[j][ti].forEach(y=>{const dt=Math.abs(y.t-x.t);if(dt<=MAX_SEG_MS&&(!b||dt<Math.abs(b.t-x.t)))b=y});
+        if(b)sc+=(b.t>x.t?1:-1)*x.v*b.v;
+      });
+    });
+    if(sc>0)wins[i]++;else if(sc<0)wins[j]++;
+  }
+  const idx=marks.map((m,i)=>i).sort((a,b)=>wins[b]-wins[a]||a-b);
+  marks=idx.map(i=>marks[i]);
+}
 
 function refresh(){
   marks.forEach((m,i)=>{
@@ -430,6 +455,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['8','Punkte werden beim Verschieben automatisch in Fahrtrichtung sortiert.'],
  ['7','Symbole (Material Design) statt Text; Löschen: letzter oder alle Punkte.'],
  ['6','Einstellungen (⚙︎), Hilfe (?) und Release Notes; „Punkt zurück“ entfernt.'],
  ['5','Titel Lapalyzer, kompakter Kopfbereich, tieferer Zoom, Satellitenansicht.'],
