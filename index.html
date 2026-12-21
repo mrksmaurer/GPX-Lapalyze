@@ -11,7 +11,10 @@
 body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
 #head{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 2px}
 #title{margin:0;flex:1;font-size:24px;letter-spacing:.5px}
-button.ic{flex:none;width:40px;height:40px;padding:0;border-radius:20px;background:#2a2a2a;font-size:20px}
+.ic{flex:none;width:40px;height:40px;padding:0;border:0;border-radius:20px;background:#2a2a2a;color:#eee;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ic svg{width:24px;height:24px;fill:currentColor}
+.ic.ld{background:#2a7;color:#fff}
+.ic.red{background:#c44;color:#fff}
 .ov{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:2000;align-items:center;justify-content:center;padding:16px}
 .card{background:#1c1c1c;border-radius:12px;padding:16px;max-width:420px;width:100%;max-height:80vh;overflow-y:auto;font-size:15px;line-height:1.4;box-sizing:border-box}
 .card h2{margin:0 0 10px;font-size:18px}
@@ -49,12 +52,10 @@ input[type=file]{display:none}
 <body>
 <div id="head">
 <h1 id="title">Lapalyzer</h1>
-<button class="ic" id="cfg" aria-label="Einstellungen">⚙︎</button>
-<button class="ic" id="helpBtn" aria-label="Hilfe">?</button>
-</div>
-<div id="bar">
-<label class="btn">GPX / FIT laden<input type="file" id="file" accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
-<button id="clear" class="red">Punkte löschen</button>
+<label class="ic ld" title="GPX / FIT laden" aria-label="GPX / FIT laden"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H15v-8h5V8l-6-6zm-1 7V3.5L18.5 9H13zm4 12.66V16h5.66v2h-2.24l2.95 2.95-1.41 1.41L19 19.41v2.24h-2z"/></svg><input type="file" id="file" accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
+<button class="ic red" id="clear" title="Punkte löschen" aria-label="Punkte löschen"><svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg></button>
+<button class="ic" id="cfg" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+<button class="ic" id="helpBtn" title="Hilfe" aria-label="Hilfe"><svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg></button>
 </div>
 <div class="ov" id="ovSet"><div class="card"><h2>Einstellungen</h2>
 <label class="chk"><input type="checkbox" id="showDist">Distanz</label>
@@ -68,13 +69,18 @@ input[type=file]{display:none}
 <div id="info" style="padding:6px 10px;font-size:13px;color:#999"></div>
 <div id="out">GPX- oder FIT-Datei laden, dann auf die Spur tippen, um Punkte zu setzen.</div>
 <div id="foot">Lapalyzer von Markus Maurer · 2026 · <a href="#" id="ver"></a></div>
+<div class="ov" id="ovDel"><div class="card"><h2>Punkte löschen</h2>
+<button class="close" id="delLast">Letzten Punkt</button>
+<button class="close" id="delAll" style="background:#c44">Alle Punkte</button>
+<button class="close" style="background:#444">Abbrechen</button></div></div>
 <div class="ov" id="ovHelp"><div class="card"><h2>Hilfe</h2>
 <ul>
 <li>GPX- oder FIT-Datei laden, dann auf die Spur tippen: Punkt 1 (Start), 2, 3 … in Fahrtrichtung.</li>
 <li>Punkt antippen: verschieben (danach neue Stelle tippen) oder löschen.</li>
 <li>Jede Durchfahrt von Punkt 1 ist ein Run. Die Tabelle zeigt die Zeit je Segment, grün = schnellste.</li>
-<li>⚙︎ blendet ± Unsicherheit, Distanz und km/h ein oder aus.</li>
+<li>Kopfzeile: Datei laden, Punkte löschen (letzten oder alle), Einstellungen für ± Unsicherheit, Distanz und km/h, Hilfe.</li>
 <li>Karte oben rechts: Karte oder Satellit.</li>
+<li>Icons: Material Design (Apache 2.0).</li>
 </ul>
 <button class="close">Schließen</button></div></div>
 <div class="ov" id="ovNotes"><div class="card"><h2>Release Notes</h2>
@@ -424,6 +430,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['7','Symbole (Material Design) statt Text; Löschen: letzter oder alle Punkte.'],
  ['6','Einstellungen (⚙︎), Hilfe (?) und Release Notes; „Punkt zurück“ entfernt.'],
  ['5','Titel Lapalyzer, kompakter Kopfbereich, tieferer Zoom, Satellitenansicht.'],
  ['4','FIT-Import, Aufzeichnungsrate, km/h, Ø Distanz, Startzeit mit Sekunden.'],
@@ -439,6 +446,16 @@ document.getElementById('helpBtn').onclick=()=>openOv('ovHelp');
 document.getElementById('ver').onclick=e=>{e.preventDefault();openOv('ovNotes')};
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o||e.target.classList.contains('close'))o.style.display='none'}));
 document.getElementById('clear').onclick=()=>{
+  if(!marks.length)return;
+  openOv('ovDel');
+};
+document.getElementById('delLast').onclick=()=>{
+  const m=marks.pop();
+  if(m)map.removeLayer(m.marker);
+  moving=null;showHint('');map.closePopup();
+  refresh();
+};
+document.getElementById('delAll').onclick=()=>{
   removeAllMarks();
   calc();
 };
