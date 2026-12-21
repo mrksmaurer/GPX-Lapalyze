@@ -96,7 +96,7 @@ input[type=file]{display:none}
 <ul id="notesList"></ul>
 <button class="close">Schließen</button></div></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@garmin/fitsdk@21/dist/fit-sdk.min.js"></script>
+
 <script>
 const MAX_DIST=30;              // m: so nah muss die Spur am Punkt vorbeiführen
 const SNAP_DIST=40;             // m: Punkte rasten auf die Spur ein, wenn sie so nah dran sind
@@ -234,8 +234,16 @@ function parseGPX(text){
 }
 
 // FIT: Garmin-SDK liest die Datei, Koordinaten sind in Semicircles (2^31 = 180 Grad)
-function parseFIT(buf){
-  const Stream=Garmin.FitSDK.Stream,Decoder=Garmin.FitSDK.Decoder;
+// Das Garmin-SDK ist ein ES-Modul (keine fertige Browser-Datei), daher dynamischer Import
+let fitLib=null;
+async function loadFit(){
+  if(fitLib)return fitLib;
+  const urls=['https://cdn.jsdelivr.net/npm/@garmin/fitsdk@21/+esm','https://unpkg.com/@garmin/fitsdk@21/src/index.js'];
+  for(const u of urls){try{fitLib=await import(u);return fitLib}catch(e){}}
+  throw new Error('FIT-Bibliothek nicht ladbar (Internet?)');
+}
+async function parseFIT(buf){
+  const {Stream,Decoder}=await loadFit();
   const stream=Stream.fromArrayBuffer(buf);
   const dec=new Decoder(stream);
   if(!dec.isFIT())throw new Error('Keine gültige FIT-Datei');
@@ -244,7 +252,7 @@ function parseFIT(buf){
   const k=180/Math.pow(2,31);
   const pts=rec.map(r=>({
     lat:r.positionLat*k,lon:r.positionLong*k,
-    t:new Date(r.timestamp).getTime()+(r.timestamp16!=null?0:0)
+    t:new Date(r.timestamp).getTime()
   }));
   // Hohe Aufzeichnungsraten: manche Geräte liefern Bruchteile einer Sekunde über Zusatzfelder
   // (fractional_timestamp). Falls vorhanden, nutzen wir sie.
@@ -520,8 +528,8 @@ document.getElementById('file').addEventListener('change',async e=>{
   for(const f of files){
   try{
     if(/\.fit$/i.test(f.name)){
-      if(typeof Garmin==='undefined')throw new Error('FIT-Bibliothek nicht geladen (Internet?)');
-      addTrack(f.name,parseFIT(await f.arrayBuffer()));
+      
+      addTrack(f.name,await parseFIT(await f.arrayBuffer()));
     }else{
       addTrack(f.name,parseGPX(await f.text()));
     }
@@ -538,6 +546,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['13','FIT-Import repariert: Garmin-SDK wird als ES-Modul geladen.'],
  ['12','Neue Punkte werden sofort in Fahrtrichtung einsortiert.'],
  ['11','Mehrere Spuren laden (bis 5): Farbe, Name, ein-/ausschaltbar.'],
  ['10','Sortieren beim Verschieben abgesichert und meldet Ergebnis oder Fehler.'],
