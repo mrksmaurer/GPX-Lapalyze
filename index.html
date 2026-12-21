@@ -23,6 +23,7 @@ body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
 .card label.chk{margin:10px 0}
 .card button.close{width:100%;margin-top:8px;padding:10px}
 #ver{color:#999}
+.pin{background:none;border:0}
 #bar{padding:8px 8px 4px;display:flex;gap:6px}
 #bar>*{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;box-sizing:border-box}
 #opts{padding:4px 12px 8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
@@ -276,8 +277,14 @@ function showHint(txt){
   h.textContent=txt||'';
 }
 
+// Pin mit Nummer im Kopf; die schmale Spitze zeigt genau auf die Stelle
+function pinIcon(n){
+  const svg='<svg width="32" height="44" viewBox="0 0 32 44" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))"><path d="M16 43L9.5 26.3A13 13 0 1 1 22.5 26.3Z" fill="#1e78ff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><text x="16" y="20" text-anchor="middle" font-size="'+(n>9?12:14)+'" font-weight="700" fill="#fff" font-family="-apple-system,sans-serif">'+n+'</text></svg>';
+  return L.divIcon({className:'pin',html:svg,iconSize:[32,44],iconAnchor:[16,43]});
+}
+
 function makeMarker(s){
-  const marker=L.marker([s.lat,s.lon]).addTo(map);
+  const marker=L.marker([s.lat,s.lon],{icon:pinIcon(marks.length+1)}).addTo(map);
   const entry={lat:s.lat,lon:s.lon,marker:marker};
   marker.on('click',ev=>{
     L.DomEvent.stopPropagation(ev);
@@ -313,7 +320,7 @@ function openPopup(entry){
     marks.splice(marks.indexOf(entry),1);
     refresh();
   };
-  L.popup({closeButton:true}).setLatLng(entry.marker.getLatLng()).setContent(box).openOn(map);
+  L.popup({closeButton:true,offset:[0,-42]}).setLatLng(entry.marker.getLatLng()).setContent(box).openOn(map);
 }
 
 function onMapTap(ll){
@@ -361,8 +368,7 @@ function sortMarks(){
 
 function refresh(){
   marks.forEach((m,i)=>{
-    m.marker.unbindTooltip();
-    m.marker.bindTooltip(String(i+1),{permanent:true,direction:'top'});
+    m.marker.setIcon(pinIcon(i+1));
   });
   calc();
 }
@@ -455,6 +461,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['9','Neue Punkt-Marker: Pin mit Nummer im Kopf, Spitze genau auf der Stelle.'],
  ['8','Punkte werden beim Verschieben automatisch in Fahrtrichtung sortiert.'],
  ['7','Symbole (Material Design) statt Text; Löschen: letzter oder alle Punkte.'],
  ['6','Einstellungen (⚙︎), Hilfe (?) und Release Notes; „Punkt zurück“ entfernt.'],
