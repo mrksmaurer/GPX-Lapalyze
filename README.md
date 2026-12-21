@@ -1,2 +1,2 @@
-# GPX-Lapalyze
-A little tool to analyze lap times in GPX files
+# Lapalyzer
+A little tool to analyze lap times from GPX or FIT files
