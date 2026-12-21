@@ -30,11 +30,6 @@ body{margin:0;font-family:-apple-system,sans-serif;background:#111;color:#eee}
 .dot{width:12px;height:12px;border-radius:6px;flex:none}
 .tname{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .tx{background:none!important;color:#999;padding:0 4px;font-size:18px;line-height:1}
-select{background:#2a2a2a;color:#eee;border:0;border-radius:8px;padding:8px;font-size:14px;font-family:inherit}
-.grow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #333}
-.grow input{width:20px;height:20px;flex:none;margin:0}
-.grow .gi{flex:1;min-width:0}
-.grow .gs{color:#999;font-size:12px}
 #bar{padding:8px 8px 4px;display:flex;gap:6px}
 #bar>*{flex:1 1 0;min-width:0;white-space:nowrap;text-align:center;box-sizing:border-box}
 #opts{padding:4px 12px 8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center}
@@ -67,17 +62,12 @@ input[type=file]{display:none}
 <label class="ic ld" title="GPX / FIT laden" aria-label="GPX / FIT laden"><svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 1.99 2H15v-8h5V8l-6-6zm-1 7V3.5L18.5 9H13zm4 12.66V16h5.66v2h-2.24l2.95 2.95-1.41 1.41L19 19.41v2.24h-2z"/></svg><input type="file" id="file" multiple accept=".gpx,.fit,application/gpx+xml,text/xml,application/octet-stream"></label>
 <button class="ic red" id="clear" title="Punkte löschen" aria-label="Punkte löschen"><svg viewBox="0 0 24 24"><path d="M15 16h4v2h-4zm0-8h7v2h-7zm0 4h6v2h-6zM3 18c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V8H3v10zM14 5h-3l-1-1H6L5 5H2v2h12z"/></svg></button>
 <button class="ic" id="cfg" title="Einstellungen" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
-<button class="ic" id="garminBtn" title="Garmin-Aktivitäten" aria-label="Garmin-Aktivitäten"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z"/></svg></button>
 <button class="ic" id="helpBtn" title="Hilfe" aria-label="Hilfe"><svg viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg></button>
 </div>
 <div class="ov" id="ovSet"><div class="card"><h2>Einstellungen</h2>
 <label class="chk"><input type="checkbox" id="showDist">Distanz</label>
 <label class="chk"><input type="checkbox" id="showSpeed">km/h</label>
 <label class="chk"><input type="checkbox" id="showUnc">± Unsicherheit</label>
-<div style="margin:14px 0 6px;font-size:14px;color:#aaa">Garmin API-Key (nur auf diesem Gerät gespeichert)</div>
-<input id="gKey" type="password" autocomplete="off" placeholder="API-Key einfügen" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #444;background:#111;color:#eee;font-size:15px">
-<div style="display:flex;gap:8px;margin-top:8px"><button id="gSave" style="flex:1">Speichern</button><button id="gDel" style="flex:1;background:#444">Entfernen</button></div>
-<div id="gStat" style="font-size:13px;color:#999;margin-top:6px"></div>
 <button class="close">Schließen</button>
 </div>
 </div>
@@ -99,22 +89,9 @@ input[type=file]{display:none}
 <li>Kopfzeile: Datei laden, Punkte löschen (letzten oder alle), Einstellungen für ± Unsicherheit, Distanz und km/h, Hilfe.</li>
 <li>Karte oben rechts: Karte oder Satellit.</li>
 <li>Mehrere Spuren (bis 5): unter der Karte Haken zum Ein-/Ausschalten, Namen antippen zum Umbenennen, × entfernt die Spur.</li>
-<li>Wolke: Aktivitäten aus Garmin Connect laden (API-Key vorher in den Einstellungen eintragen, er bleibt nur auf diesem Gerät).</li>
 <li>Icons: Material Design (Apache 2.0).</li>
 </ul>
 <button class="close">Schließen</button></div></div>
-<div class="ov" id="ovGarmin"><div class="card">
-<h2>Garmin-Aktivitäten</h2>
-<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-<select id="gRange"><option value="7">7 Tage</option><option value="30" selected>30 Tage</option><option value="90">90 Tage</option><option value="365">1 Jahr</option></select>
-<select id="gType"><option value="bike" selected>Rad / MTB</option><option value="all">Alle Typen</option></select>
-</div>
-<label class="chk" id="gNearRow"><input type="checkbox" id="gNear">Start nahe der Punkte (2 km)</label>
-<div id="gList" style="margin:8px 0;font-size:14px"></div>
-<div id="gMsg" style="font-size:13px;color:#999;margin-bottom:6px"></div>
-<button id="gLoad" style="width:100%">Laden</button>
-<button class="close" style="background:#444">Schließen</button>
-</div></div>
 <div class="ov" id="ovNotes"><div class="card"><h2>Release Notes</h2>
 <ul id="notesList"></ul>
 <button class="close">Schließen</button></div></div>
@@ -567,140 +544,8 @@ document.getElementById('file').addEventListener('change',async e=>{
   if(!tracks.length&&!document.getElementById('out').textContent.startsWith('Fehler'))document.getElementById('out').textContent='Keine Spur mit Zeitstempeln gefunden.';
   e.target.value='';
 });
-// ---- Garmin Personal API: Der Key liegt nur im localStorage dieses Geräts, nie im Code ----
-const G_HOST='https://personal.connectapi.garmin.com';
-const gKey=document.getElementById('gKey'),gStat=document.getElementById('gStat');
-let gTok=null,gTokExp=0,gActs=[];
-function gGetKey(){try{return localStorage.getItem('lap_gkey')||''}catch(e){return ''}}
-function gUpdStat(){gStat.textContent=gGetKey()?'Key gespeichert.':'Kein Key gespeichert.'}
-gUpdStat();
-document.getElementById('gSave').onclick=()=>{
-  const v=gKey.value.trim();
-  if(!v){gStat.textContent='Bitte Key einfügen.';return}
-  try{localStorage.setItem('lap_gkey',v)}catch(e){gStat.textContent='Speichern nicht möglich.';return}
-  gTok=null;gKey.value='';gUpdStat();
-};
-document.getElementById('gDel').onclick=()=>{
-  try{localStorage.removeItem('lap_gkey')}catch(e){}
-  gTok=null;gActs=[];gKey.value='';gUpdStat();
-};
-async function gToken(){
-  if(gTok&&Date.now()<gTokExp)return gTok;
-  const key=gGetKey();
-  if(!key)throw new Error('Kein Garmin-Key. Bitte in den Einstellungen eintragen.');
-  let r;
-  try{r=await fetch(G_HOST+'/personalapitoken-service/personal-api/personal-api-key/token',{method:'POST',headers:{Authorization:'ApiKey '+key}})}
-  catch(e){throw new Error('Garmin nicht erreichbar (Netzwerk oder Browser-Sperre/CORS).')}
-  if(!r.ok)throw new Error('Token abgelehnt (HTTP '+r.status+'). Key abgelaufen?');
-  gTok=(await r.text()).trim();gTokExp=Date.now()+23*3600*1000;
-  return gTok;
-}
-async function gGet(path,asBuf){
-  const t=await gToken();
-  let r;
-  try{r=await fetch(G_HOST+path,{headers:{Authorization:'Bearer '+t}})}
-  catch(e){throw new Error('Garmin nicht erreichbar (Netzwerk oder Browser-Sperre/CORS).')}
-  if(r.status===401){gTok=null;throw new Error('Token abgelaufen, bitte erneut versuchen.')}
-  if(!r.ok)throw new Error('Garmin-Fehler HTTP '+r.status);
-  return asBuf?r.arrayBuffer():r.json();
-}
-// Garmin liefert die Originaldatei als ZIP; die erste Datei daraus entpacken
-async function fitFromDownload(buf){
-  const u8=new Uint8Array(buf);
-  if(u8.length>12&&String.fromCharCode(u8[8],u8[9],u8[10],u8[11])==='.FIT')return buf;
-  const dv=new DataView(buf);
-  let e=-1;
-  for(let i=u8.length-22;i>=Math.max(0,u8.length-65558);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break}}
-  if(e<0)throw new Error('Weder FIT noch ZIP erhalten');
-  const cd=dv.getUint32(e+16,true);
-  if(dv.getUint32(cd,true)!==0x02014b50)throw new Error('ZIP defekt');
-  const method=dv.getUint16(cd+10,true),csize=dv.getUint32(cd+20,true),lho=dv.getUint32(cd+42,true);
-  const off=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true);
-  const data=u8.subarray(off,off+csize);
-  if(method===0)return data.slice().buffer;
-  if(method!==8)throw new Error('ZIP-Kompression nicht unterstützt');
-  if(typeof DecompressionStream==='undefined')throw new Error('Browser kann ZIP nicht entpacken');
-  return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
-}
-function gFmtDate(s){
-  const d=new Date(String(s).replace(' ','T'));
-  if(isNaN(d))return String(s||'');
-  return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-}
-function gFmtDur(sec){
-  const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=Math.round(sec%60);
-  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');
-}
-async function gLoadList(){
-  const msg=document.getElementById('gMsg');
-  msg.textContent='Lade Aktivitäten …';document.getElementById('gList').innerHTML='';
-  try{
-    const days=+document.getElementById('gRange').value;
-    const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-    const res=await gGet('/activitylist-service/activities/search/activities?start=0&limit=100&startDate='+ds(new Date(Date.now()-days*86400000))+'&endDate='+ds(new Date()));
-    gActs=Array.isArray(res)?res:(res.activities||res.activityList||[]);
-    gRender();
-  }catch(err){msg.textContent=err.message}
-}
-function gRender(){
-  const list=document.getElementById('gList'),msg=document.getElementById('gMsg');
-  const bike=document.getElementById('gType').value==='bike';
-  const near=document.getElementById('gNear').checked&&marks.length>0;
-  let acts=gActs.filter(a=>!bike||/bik|cycl/i.test((a.activityType&&a.activityType.typeKey)||''));
-  let hidden=0;
-  if(near)acts=acts.filter(a=>{
-    if(a.startLatitude==null||a.startLongitude==null)return true;
-    const ok=marks.some(m=>hav(m,{lat:a.startLatitude,lon:a.startLongitude})<=2000);
-    if(!ok)hidden++;
-    return ok;
-  });
-  acts.sort((x,y)=>String(y.startTimeLocal).localeCompare(String(x.startTimeLocal)));
-  list.innerHTML='';
-  acts.forEach(a=>{
-    const row=document.createElement('label');row.className='grow';
-    const cb=document.createElement('input');cb.type='checkbox';cb.value=a.activityId;
-    const info=document.createElement('div');info.className='gi';
-    const nm=document.createElement('div');nm.textContent=a.activityName||('Aktivität '+a.activityId);
-    const sub=document.createElement('div');sub.className='gs';
-    sub.textContent=gFmtDate(a.startTimeLocal)+' · '+(a.distance!=null?fmtDist(a.distance):'–')+' · '+(a.duration!=null?gFmtDur(a.duration):'–');
-    info.append(nm,sub);row.append(cb,info);list.appendChild(row);
-  });
-  msg.textContent=acts.length?acts.length+' Aktivitäten'+(hidden?' ('+hidden+' außerhalb des Umkreises ausgeblendet)':'')+'.':'Keine passenden Aktivitäten.';
-}
-document.getElementById('garminBtn').onclick=()=>{
-  openOv('ovGarmin');
-  document.getElementById('gNearRow').style.display=marks.length?'flex':'none';
-  if(!gGetKey()){document.getElementById('gList').innerHTML='';document.getElementById('gMsg').textContent='Bitte zuerst den Garmin-Key in den Einstellungen eintragen.';return}
-  if(gActs.length)gRender();else gLoadList();
-};
-document.getElementById('gRange').onchange=gLoadList;
-document.getElementById('gType').onchange=gRender;
-document.getElementById('gNear').onchange=gRender;
-document.getElementById('gLoad').onclick=async()=>{
-  const ids=[...document.querySelectorAll('#gList input:checked')].map(x=>x.value);
-  const msg=document.getElementById('gMsg'),btn=document.getElementById('gLoad');
-  if(!ids.length){msg.textContent='Bitte Aktivitäten ankreuzen.';return}
-  btn.disabled=true;
-  const errs=[];let ok=0;
-  for(let i=0;i<ids.length;i++){
-    const a=gActs.find(x=>String(x.activityId)===ids[i]);
-    const nm=(a&&a.activityName)||('Aktivität '+ids[i]);
-    msg.textContent='Lade '+(i+1)+'/'+ids.length+' …';
-    try{
-      const fit=await fitFromDownload(await gGet('/download-service/files/activity/'+ids[i],true));
-      addTrack(nm,await parseFIT(fit));
-      ok++;
-    }catch(err){errs.push(nm+': '+err.message)}
-  }
-  btn.disabled=false;
-  if(ok)trackChanged(true);
-  msg.textContent=ok+' Spur(en) geladen.'+(errs.length?' Fehler: '+errs.join('; '):'');
-  if(ok&&!errs.length)document.getElementById('ovGarmin').style.display='none';
-};
-
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
- ['14','Garmin-Import: Aktivitäten per Personal API laden (Key nur lokal), Filter nach Typ, Zeitraum und Startort.'],
  ['13','FIT-Import repariert: Garmin-SDK wird als ES-Modul geladen.'],
  ['12','Neue Punkte werden sofort in Fahrtrichtung einsortiert.'],
  ['11','Mehrere Spuren laden (bis 5): Farbe, Name, ein-/ausschaltbar.'],
