@@ -334,9 +334,12 @@ function onMapTap(ll){
     moving.marker.setLatLng([s.lat,s.lon]);
     moving=null;showHint('');
     const before=marks.slice();
-    sortMarks();
+    let msg='';
+    try{msg=sortMarks()||''}catch(err){msg='Sortieren fehlgeschlagen: '+err.message}
     refresh();
-    if(marks.some((m,i)=>m!==before[i])){showHint('Reihenfolge der Punkte an die Fahrtrichtung angepasst.');setTimeout(()=>{if(!moving)showHint('')},3000)}
+    const changed=marks.some((m,i)=>m!==before[i]);
+    showHint(msg||(changed?'Reihenfolge der Punkte an die Fahrtrichtung angepasst.':'Reihenfolge passt zur Fahrtrichtung.'));
+    setTimeout(()=>{if(!moving)showHint('')},3500);
     return;
   }
   marks.push(makeMarker(s));
@@ -350,6 +353,8 @@ function sortMarks(){
   const n=marks.length;
   if(n<2||!tracks.length)return;
   const P=marks.map(m=>tracks.map((tr,ti)=>findPasses(tr,cums[ti],m,MAX_DIST,MERGE_MS)));
+  const miss=P.findIndex(p=>!p.some(a=>a.length));
+  if(miss>=0)return 'Punkt '+(miss+1)+' liegt auf keiner Durchfahrt – Reihenfolge nicht geprüft.';
   const wins=marks.map(()=>0);
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
     let sc=0;
@@ -461,6 +466,7 @@ document.getElementById('file').addEventListener('change',async e=>{
 });
 // Release Notes: bei jeder Änderung oben eine Zeile ergänzen, die Versionsnummer folgt daraus
 const NOTES=[
+ ['10','Sortieren beim Verschieben abgesichert und meldet Ergebnis oder Fehler.'],
  ['9','Neue Punkt-Marker: Pin mit Nummer im Kopf, Spitze genau auf der Stelle.'],
  ['8','Punkte werden beim Verschieben automatisch in Fahrtrichtung sortiert.'],
  ['7','Symbole (Material Design) statt Text; Löschen: letzter oder alle Punkte.'],
